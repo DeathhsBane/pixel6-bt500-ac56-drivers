@@ -1,0 +1,6 @@
+id=pixel6-bt500-ac56-drivers
+name=Pixel 6 External BT500 & AC56 Drivers (Android 17)
+version=v1.0
+versionCode=1
+author=DeathhsBane
+description=Loads btintel, btrtl, btusb (RTL8761BU + firmware) and 8812au (ASUS USB-AC56) for Pixel 6 stock kernel 6.1.162-android14-11-g9dd05ae3a1de-ab16261587.

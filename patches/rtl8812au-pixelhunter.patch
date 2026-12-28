@@ -1,0 +1,90 @@
+diff --git a/Makefile b/Makefile
+index 63ce43e..dc038cd 100755
+--- a/Makefile
++++ b/Makefile
+@@ -12,7 +12,6 @@ EXTRA_CFLAGS += -Wno-missing-prototypes
+ #EXTRA_CFLAGS += -Wno-error=cast-function-type
+ #EXTRA_CFLAGS += -Wno-parentheses-equality
+ #EXTRA_CFLAGS += -Wno-error=incompatible-pointer-types
+-EXTRA_CFLAGS += -Wno-stringop-overread
+ #EXTRA_CFLAGS += -Wno-pointer-bool-conversion
+ EXTRA_CFLAGS += -Wno-unknown-pragmas
+ #EXTRA_CFLAGS += -Wno-unused
+diff --git a/core/rtw_recv.c b/core/rtw_recv.c
+index 3c18074..8fb4826 100644
+--- a/core/rtw_recv.c
++++ b/core/rtw_recv.c
+@@ -3992,28 +3992,37 @@ static sint fill_radiotap_hdr(_adapter *padapter, union recv_frame *precvframe,
+ 	u16 rt_len = 8;
+ 	u32 tmp_32bit;
+ 	int i;
++	u8 rf_paths = pHalData->NumTotalRFPath;
++
++	/* Four RF paths fill, but must not exceed, the 64-byte header. */
++	if (rf_paths > ARRAY_SIZE(pattrib->phy_info.rx_pwr))
++		return _FAIL;
+ 
+ 	/* create header */
+ 	rtap_hdr = (struct ieee80211_radiotap_header *)&hdr_buf[0];
+ 	rtap_hdr->it_version = PKTHDR_RADIOTAP_VERSION;
+ 
+-	if(pHalData->NumTotalRFPath>0 && pattrib->physt) {
++	if(rf_paths>0 && pattrib->physt) {
+ 		rtap_hdr->it_present |=	(1<<IEEE80211_RADIOTAP_EXT) |
+ 			(1<<IEEE80211_RADIOTAP_RADIOTAP_NAMESPACE);
+ 
+-		if(pHalData->NumTotalRFPath>1) {
++		if(rf_paths>1) {
+ 			tmp_32bit = (1<<IEEE80211_RADIOTAP_ANTENNA) |
+ 				(1<<IEEE80211_RADIOTAP_DBM_ANTSIGNAL) |
+ 				(1<<IEEE80211_RADIOTAP_EXT) |
+ 				(1<<IEEE80211_RADIOTAP_RADIOTAP_NAMESPACE);
+ 
+-			for(i=0; i<pHalData->NumTotalRFPath-1; i++) {
++			for(i=0; i<rf_paths-1; i++) {
++				if (rt_len > sizeof(hdr_buf) - sizeof(tmp_32bit))
++					return _FAIL;
+ 				memcpy(&hdr_buf[rt_len], &tmp_32bit, 4);
+ 				rt_len += 4;
+ 			}
+ 		}
+ 		tmp_32bit = (1<<IEEE80211_RADIOTAP_ANTENNA) |
+ 			(1<<IEEE80211_RADIOTAP_DBM_ANTSIGNAL);
++		if (rt_len > sizeof(hdr_buf) - sizeof(tmp_32bit))
++			return _FAIL;
+ 		memcpy(&hdr_buf[rt_len], &tmp_32bit, 4);
+ 		rt_len += 4;
+ 	}
+@@ -4262,7 +4271,7 @@ static sint fill_radiotap_hdr(_adapter *padapter, union recv_frame *precvframe,
+ 	}
+ 
+ 	if (pattrib->physt) {
+-		for(i=0; i<pHalData->NumTotalRFPath; i++) {
++		for(i=0; i<rf_paths; i++) {
+ 			hdr_buf[rt_len] = pattrib->phy_info.rx_pwr[i];
+ 			rt_len ++;
+ 			hdr_buf[rt_len] = i;
+diff --git a/os_dep/linux/ioctl_cfg80211.c b/os_dep/linux/ioctl_cfg80211.c
+index ec47e95..396ae46 100644
+--- a/os_dep/linux/ioctl_cfg80211.c
++++ b/os_dep/linux/ioctl_cfg80211.c
+@@ -460,7 +460,8 @@ u8 rtw_cfg80211_ch_switch_notify(_adapter *adapter, u8 ch, u8 bw, u8 offset,
+ 
+ #if (LINUX_VERSION_CODE >= KERNEL_VERSION(3, 19, 0))
+ 	if (started) {
+-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(6, 3, 0)) && (LINUX_VERSION_CODE < KERNEL_VERSION(6, 9, 0)) \
++#if defined(PIXELHUNTER_CFG80211_PUNCT_BITMAP) || \
++    (LINUX_VERSION_CODE >= KERNEL_VERSION(6, 3, 0)) && (LINUX_VERSION_CODE < KERNEL_VERSION(6, 9, 0)) \
+     || (RHEL_RELEASE_CODE >= RHEL_RELEASE_VERSION(9, 0))
+ 		cfg80211_ch_switch_started_notify(adapter->pnetdev, &chdef, 0, 0, false, 0);
+ #elif (LINUX_VERSION_CODE >= KERNEL_VERSION(6, 1, 0))
+@@ -477,7 +478,8 @@ u8 rtw_cfg80211_ch_switch_notify(_adapter *adapter, u8 ch, u8 bw, u8 offset,
+ 	if (!rtw_cfg80211_allow_ch_switch_notify(adapter))
+ 		goto exit;
+ 
+-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(6, 3, 0)) && (LINUX_VERSION_CODE < KERNEL_VERSION(6, 9, 0)) \
++#if defined(PIXELHUNTER_CFG80211_PUNCT_BITMAP) || \
++    (LINUX_VERSION_CODE >= KERNEL_VERSION(6, 3, 0)) && (LINUX_VERSION_CODE < KERNEL_VERSION(6, 9, 0)) \
+     || (RHEL_RELEASE_CODE >= RHEL_RELEASE_VERSION(9, 0))
+ 	cfg80211_ch_switch_notify(adapter->pnetdev, &chdef, 0, 0);
+ #elif (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 19, 2))

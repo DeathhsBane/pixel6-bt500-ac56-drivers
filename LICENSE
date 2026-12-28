@@ -1,0 +1,7 @@
+This repository combines components under different licenses. See README.md, section "Licenses", and the texts in LICENSES/.
+
+- Kernel Bluetooth modules (btintel, btrtl, btusb), built from the Android common kernel: GPL-2.0. See LICENSES/GPL-2.0.txt and LICENSES/Linux-kernel-COPYING.txt.
+- third_party/rtl8812au and the patches to it: GPL-2.0. See third_party/rtl8812au/LICENSE.
+- firmware/rtl_bt and module/system/vendor/firmware/rtl_bt: Realtek firmware, redistributable unmodified in binary form. See LICENSES/LICENCE.rtlwifi-firmware.txt.
+- module/META-INF/com/google/android/update-binary: unmodified Magisk module installer, GPL-3.0. See LICENSES/Magisk-GPL-3.0.txt.
+- Magisk module scripts and build scripts: GPL-2.0.
